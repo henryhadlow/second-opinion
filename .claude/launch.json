@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "second-opinion", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8101"], "port": 8101 }
+  ]
+}
