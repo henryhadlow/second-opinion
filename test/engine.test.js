@@ -255,6 +255,36 @@ test('the key follows the tune when asked', () => {
   assert.deepEqual([r.inst.state.tonic, r.inst.state.minor], [7, false]);
 });
 
+test('turning the knob during a loop is heard within a beat', () => {
+  const r = rig();
+  const t = TUNES[1];
+  r.inst.load(t.phrase, { settings: { ...t.key, tempo: 120, time: '4/4', pickup: 0, adventure: 0 } });
+  r.inst.play();
+  r.run(2.2);
+  const plan = r.inst.version.plan;
+  r.inst.set('adventure', 1);
+  r.run(0.55);
+  assert.notEqual(r.inst.version.plan, plan);
+  assert.ok(r.inst.version.plan.includes(r.inst.chordInfo.seg));
+  r.inst.panic();
+});
+
+test('a recording made in the wrong time can be barred again', () => {
+  const r = rig({ time: '3/4', pickup: 1, brushesOn: true });
+  r.inst.record();
+  for (const n of [60, 62, 64, 65, 67, 65, 64, 62]) r.play(n, 0.5);
+  r.inst.record();
+  r.inst.set('time', '4/4');
+  r.inst.set('pickup', 0);
+  assert.equal(r.inst.phrase.length, 8);
+  assert.equal(r.inst.phrase.bar, 4);
+  assert.deepEqual(r.inst.phrase.notes.map((n) => Math.round(n.beat)), [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(r.inst.mode, 'play');
+  assert.deepEqual([r.inst.state.time, r.inst.state.pickup], ['4/4', 0]);
+  r.inst.panic();
+  assert.deepEqual(silent(r, 0.001), []);
+});
+
 // ---- controller -------------------------------------------------------------
 
 test('the MiniLab map points at things that exist', () => {

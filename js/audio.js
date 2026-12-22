@@ -19,7 +19,7 @@ const VOICES = {
     horn: {
       oscs: [{ type: 'sawtooth', gain: 0.45, detune: -3 }, { type: 'sawtooth', gain: 0.3, detune: 4 }, { type: 'sine', gain: 0.35 }],
       filter: { cutoff: 850, env: 1500, decay: 0.3, q: 0.8 }, vibrato: 6,
-      env: { a: 0.03, d: 0.6, s: 0.8, r: 0.16 }, gain: 0.36,
+      env: { a: 0.03, d: 0.6, s: 0.8, r: 0.16 }, gain: 0.66,
     },
     piano: {
       oscs: [{ type: 'triangle', gain: 0.9 }, { type: 'sine', ratio: 2, gain: 0.3 }, { type: 'sine', ratio: 3.01, gain: 0.12 }, { type: 'sine', ratio: 4.02, gain: 0.05 }],
@@ -31,7 +31,7 @@ const VOICES = {
     'felt piano': {
       oscs: [{ type: 'triangle', gain: 0.9 }, { type: 'sine', ratio: 2.003, gain: 0.2 }, { type: 'sine', ratio: 3.01, gain: 0.05 }],
       filter: { cutoff: 900, env: 1300, decay: 0.4, q: 0.3 },
-      env: { a: 0.006, d: 4.2, s: 0, r: 0.22 }, gain: 0.36,
+      env: { a: 0.006, d: 4.2, s: 0, r: 0.22 }, gain: 0.48,
     },
     'electric piano': {
       oscs: [{ type: 'sine', gain: 1 }, { type: 'sine', ratio: 2, gain: 0.08 }],
@@ -40,19 +40,19 @@ const VOICES = {
     },
     'chapel organ': {
       oscs: [{ type: 'sine', gain: 0.9 }, { type: 'sine', ratio: 2, gain: 0.42 }, { type: 'sine', ratio: 3, gain: 0.12 }, { type: 'sine', ratio: 4, gain: 0.16, detune: 3 }],
-      env: { a: 0.035, d: 0.2, s: 0.95, r: 0.16 }, gain: 0.15,
+      env: { a: 0.035, d: 0.2, s: 0.95, r: 0.16 }, gain: 0.24,
     },
     strings: {
       oscs: [{ type: 'sawtooth', detune: -11, gain: 0.4 }, { type: 'sawtooth', detune: 10, gain: 0.4 }, { type: 'sawtooth', detune: 1, gain: 0.25 }],
       filter: { cutoff: 1300, env: 0, decay: 1, q: 0.4 },
-      env: { a: 0.11, d: 0.8, s: 0.9, r: 0.5 }, gain: 0.13,
+      env: { a: 0.11, d: 0.8, s: 0.9, r: 0.5 }, gain: 0.36,
     },
   },
   bass: {
     upright: {
       oscs: [{ type: 'sine', gain: 0.8 }, { type: 'triangle', gain: 0.5 }, { type: 'sawtooth', gain: 0.16 }],
       filter: { cutoff: 380, env: 900, decay: 0.14, q: 0.8 },
-      env: { a: 0.007, d: 3.2, s: 0.12, r: 0.12 }, gain: 0.72,
+      env: { a: 0.007, d: 3.2, s: 0.12, r: 0.12 }, gain: 0.58,
     },
     pedals: {
       oscs: [{ type: 'sine', gain: 0.9 }, { type: 'sine', ratio: 2, gain: 0.35 }, { type: 'sine', ratio: 3, gain: 0.08 }],
@@ -324,7 +324,7 @@ export class AudioEngine {
   // Brushes: 36 a soft thump, 38 a swish, 42 a tick.
   brush(note, vel, t) {
     const { ctx } = this;
-    const [freq, q, attack, decay, level] = note === 36 ? [220, 0.7, 0.004, 0.09, 0.7] : note === 38 ? [3400, 0.5, 0.03, 0.17, 0.34] : [6800, 0.8, 0.002, 0.05, 0.3];
+    const [freq, q, attack, decay, level] = note === 36 ? [220, 0.7, 0.004, 0.09, 3.2] : note === 38 ? [3400, 0.5, 0.03, 0.17, 1.5] : [6800, 0.8, 0.002, 0.05, 1.5];
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
     const bp = ctx.createBiquadFilter();

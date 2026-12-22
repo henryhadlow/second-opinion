@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Second Opinion</title>
+<meta name="description" content="A browser instrument. You play the tune, it finds the chords.">
+<meta name="theme-color" content="#0f2a26">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='16' height='32' fill='%23e23b3b'/%3E%3Crect x='16' width='16' height='32' fill='%2324a866'/%3E%3Ctext x='16' y='24' font-family='Rockwell,serif' font-weight='bold' font-size='22' text-anchor='middle'%3E2%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Second Opinion</h1>
+  <p>You play the tune. It finds the chords.</p>
+  <button id="midiBtn" class="quiet" type="button">Connect a keyboard</button>
+</header>
+
+<main>
+  <section class="consult" aria-label="Chord">
+    <div class="dose">
+      <div id="dial" class="dial" role="slider" tabindex="0" aria-label="Adventurousness" aria-valuemin="0" aria-valuemax="100"></div>
+      <div class="keybox">
+        <label for="tonic">The tune is in</label>
+        <div class="keyrow">
+          <select id="tonic"></select>
+          <div class="seg" id="modeSeg" role="group" aria-label="Major or minor">
+            <button type="button" data-minor="false">major</button><button type="button" data-minor="true">minor</button>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="autoKey"> Work it out from what I play</label>
+        <button id="keyHint" class="hint" type="button" hidden></button>
+      </div>
+    </div>
+
+    <div class="chart" id="chart">
+      <div class="chart-idle" id="idle">
+        <span class="l1">PLAY</span><span class="l2">A TUNE</span><span class="l3">ON THE KEYS BELOW</span>
+        <button id="demo" type="button">▶ or hear Amazing Grace</button>
+      </div>
+      <div class="chart-on" id="reading" hidden>
+        <div class="now"><output id="chord" aria-live="off"></output><span id="roman"></span></div>
+        <p id="why"></p>
+        <p class="or">It could have been</p>
+        <div id="others" class="others"></div>
+      </div>
+    </div>
+
+    <div class="duo">
+      <button id="another" class="red" type="button"><b>No, <br>try another</b><small>Space</small></button>
+      <button id="keep" class="green" type="button"><b>Keep this <br>version</b><small>Enter</small></button>
+    </div>
+  </section>
+
+  <section class="phrase" aria-label="Your tune">
+    <div class="bar">
+      <button id="record" class="rec" type="button">● Record a tune</button>
+      <button id="play" type="button">▶ Play</button>
+      <button id="fresh" type="button">New version</button>
+      <span class="hist"><button id="back" type="button" aria-label="Previous version">‹</button><span id="count"></span><button id="forward" type="button" aria-label="Next version">›</button></span>
+      <label class="check"><input type="checkbox" id="eachPass"> New chords every time round</label>
+      <select id="tunes" aria-label="Starter tunes"></select>
+    </div>
+    <p id="note" class="note" role="status"></p>
+    <div id="strip" class="strip"></div>
+    <div id="kept" class="kept"></div>
+  </section>
+
+  <section class="band" aria-label="Accompaniment">
+    <div class="ctl"><span>Accompaniment</span><div class="seg" id="style"></div></div>
+    <div class="ctl"><span>Chords change</span><div class="seg" id="pace"></div></div>
+    <div class="ctl"><label for="tempo">Tempo <output id="tempoOut"></output></label><div class="row"><input type="range" id="tempo" min="45" max="190"><button id="tap" type="button">Tap</button></div></div>
+    <div class="ctl"><span>Time</span><div class="seg" id="time"></div></div>
+    <div class="ctl"><label for="pickup">Pickup</label><select id="pickup"></select></div>
+    <label class="check"><input type="checkbox" id="brushesOn"> Brushes</label>
+  </section>
+
+  <section class="keys" aria-label="Keyboard">
+    <div class="shift"><button id="octDown" type="button" aria-label="Lower notes">◂</button><span id="octLabel"></span><button id="octUp" type="button" aria-label="Higher notes">▸</button></div>
+    <div id="keyboard" class="keyboard"></div>
+  </section>
+
+  <section class="folds">
+    <details>
+      <summary>Sounds and levels</summary>
+      <div class="mixer" id="mixer"></div>
+    </details>
+    <details id="midiFold">
+      <summary>MiniLab and MIDI</summary>
+      <div class="midi">
+        <p id="midiStatus" role="status">No keyboard connected yet.</p>
+        <div class="row wrap">
+          <button id="connect" type="button">Connect</button>
+          <button id="lowest" type="button">Find my lowest key</button>
+          <button id="midiReset" type="button">Back to the MiniLab layout</button>
+          <label>Send the notes to <select id="midiOut"></select></label>
+        </div>
+        <div class="row wrap">
+          <label>Teach a knob or pad to do <select id="learnWhat"></select></label>
+          <button id="learn" type="button">Learn</button>
+        </div>
+        <table id="mapTable"></table>
+      </div>
+    </details>
+    <details>
+      <summary>How to play</summary>
+      <div class="help">
+        <p><b>Just play.</b> Give it a tune, one note at a time, and a chord arrives under it. It moves on the strong beats and lets passing notes pass. Lean on a note that doesn’t fit and the chord comes to meet it. Play the same tune again and you get different chords.</p>
+        <p><b>Turn the knob</b> from plain hymn harmony to late-night jazz. It changes which chords are used, not only how they are decorated.</p>
+        <p><b>Disagree.</b> “No, try another” swaps the chord you are hearing. Keep pressing for more. Or click one of the smaller ones on the chart.</p>
+        <p><b>Record a tune</b>, play it, then press Finish. Now it knows the whole phrase, so it plans a route through it and brings it home properly. Click any chord on the strip to change just that one.</p>
+        <table>
+          <tr><th>A W S E D F …</th><td>play notes, <kbd>Z</kbd> <kbd>X</kbd> change octave</td></tr>
+          <tr><th>Space</th><td>no, try another</td></tr>
+          <tr><th>1 2 3 4</th><td>pick a runner-up</td></tr>
+          <tr><th>[ &nbsp; ]</th><td>turn the knob down or up</td></tr>
+          <tr><th>R</th><td>record, then finish</td></tr>
+          <tr><th>Q</th><td>play or stop the loop</td></tr>
+          <tr><th>N</th><td>new version</td></tr>
+          <tr><th>Enter</th><td>keep this version</td></tr>
+          <tr><th>← →</th><td>previous or next version</td></tr>
+          <tr><th>Shift</th><td>hold, like a piano pedal</td></tr>
+          <tr><th>Esc</th><td>stop everything</td></tr>
+        </table>
+      </div>
+    </details>
+  </section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

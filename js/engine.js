@@ -117,7 +117,8 @@ export class Instrument {
     this.kept = [];
     this.origin = 0;
     this.cursor = 0;
-    this.stale = false; // settings moved, so plan again at the next chord
+    this.stale = false; // settings moved, so plan again
+    this.replanAt = 0; // on this beat
   }
 
   // ---- plumbing ------------------------------------------------------------
@@ -165,8 +166,13 @@ export class Instrument {
     if (path === 'tempo') this.t0 = now - beat * this.spb();
     else if (path === 'style') this.restyle(now);
     else if (path === 'tonic' || path === 'minor') this.keyMoved();
-    else if (path === 'pace' || path === 'adventure') this.stale = true;
-    else if (path === 'time') { this.memory.clear(); if (this.mode === 'play' && this.phrase.bar !== this.bar()) this.stop(); }
+    else if (path === 'pace' || path === 'adventure') { this.stale = true; this.replanAt = Math.floor(beat) + 1; }
+    else if (path === 'time' || path === 'pickup') {
+      this.memory.clear();
+      const loose = this.phrase?.raw && !this.adopting && (this.mode === 'idle' || this.mode === 'play');
+      if (loose) this.rebar();
+      else if (this.mode === 'play' && !this.adopting && path === 'time') this.stop();
+    }
     if (path === 'adventure') this.knobMoved();
     for (const s of this.sinks) s.param?.(path, value, this.state);
     this.emit('change', path, value);
@@ -562,6 +568,12 @@ export class Instrument {
     this.adopt(() => { this.set('tonic', guess.tonic); this.set('minor', guess.minor); });
   }
 
+  // Set tonic and mode together, so a stored tune is only harmonised afresh once.
+  setKey({ tonic, minor }) {
+    this.adopt(() => { this.set('tonic', tonic); this.set('minor', minor); });
+    this.keyMoved();
+  }
+
   keyMoved() {
     this.memory.clear();
     this.stale = false;
@@ -608,8 +620,6 @@ export class Instrument {
     this.take = null;
     if (!raw.length) { this.mode = 'idle'; return this.emit('mode'); }
     const { pickup } = this.state;
-    const bar = this.bar();
-    const oldSpb = this.spb();
     // Without the brushes there was no beat to follow, so take it from the playing.
     if (!this.state.brushesOn) {
       const tempo = findTempo(raw.map((n) => n.at), this.state.tempo);
@@ -620,32 +630,47 @@ export class Instrument {
     const first = raw[0].at;
     const notes = raw.map((n) => ({
       note: n.note, vel: n.vel,
-      beat: this.state.brushesOn ? n.beat : (n.at - first) / spb - pickup,
-      dur: Math.max(0.1, (n.end - n.at) / (this.state.brushesOn ? oldSpb : spb)),
+      beat: this.state.brushesOn ? n.beat + pickup : (n.at - first) / spb,
+      dur: Math.max(0.1, (n.end - n.at) / spb),
     }));
-    const lastOnset = notes[notes.length - 1].beat;
-    const nowBeat = (now - first) / spb - pickup;
-    let cover = Math.floor((lastOnset + 0.15) / bar) + 1;
-    if (pickup && lastOnset > cover * bar - pickup - 0.2) cover++; // room for the pickup to come round
-    const bars = clamp(Math.round(nowBeat / bar), cover, cover + 1);
-    const length = Math.max(1, bars) * bar;
-    for (const n of notes) {
-      n.dur = Math.min(n.dur, length);
-      if (pickup && n.beat >= 0) n.dur = Math.min(n.dur, Math.max(0.1, length - pickup - n.beat));
-      n.beat = mod(n.beat, length);
-      if (length - n.beat < 0.02) n.beat = 0;
-    }
-    notes.sort((a, b) => a.beat - b.beat);
+    const phrase = this.layOut(notes, (now - first) / spb);
     this.mode = 'idle';
     this.clearChord(now);
     if (this.state.autoKey) {
-      const proper = notes.filter((n) => !pickup || n.beat < length - pickup - 0.05);
+      const proper = phrase.notes.filter((n) => !pickup || n.beat < phrase.length - pickup - 0.05);
       const guess = findKey(proper);
       if (guess) this.adopt(() => { this.set('tonic', guess.tonic); this.set('minor', guess.minor); });
     }
-    this.load({ notes, length, bar, pickup });
+    this.load(phrase);
     this.play();
     return undefined;
+  }
+
+  // Set a recording out in bars. `raw` counts beats from the first note and is
+  // kept, so the bars can be drawn again if the time or pickup was wrong.
+  layOut(raw, end) {
+    const bar = this.bar();
+    const { pickup } = this.state;
+    const lastOnset = raw[raw.length - 1].beat - pickup;
+    let cover = Math.floor((lastOnset + 0.15) / bar) + 1;
+    if (pickup && lastOnset > cover * bar - pickup - 0.2) cover++; // room for the pickup to come round
+    const length = Math.max(1, clamp(Math.round((end - pickup) / bar), cover, cover + 1)) * bar;
+    const notes = raw.map((n) => {
+      let beat = n.beat - pickup;
+      let dur = Math.min(n.dur, length);
+      if (pickup && beat >= 0) dur = Math.min(dur, Math.max(0.1, length - pickup - beat));
+      beat = mod(beat, length);
+      return { ...n, dur, beat: length - beat < 0.02 ? 0 : beat };
+    }).sort((x, y) => x.beat - y.beat);
+    return { notes, length, bar, pickup, raw, end };
+  }
+
+  // The time or pickup changed: draw a recorded tune's bars again.
+  rebar() {
+    const { raw, end } = this.phrase;
+    const playing = this.mode === 'play';
+    this.load(this.layOut(raw, end));
+    if (playing) this.play();
   }
 
   adopt(fn) { this.adopting = true; try { fn(); } finally { this.adopting = false; } }
@@ -787,6 +812,7 @@ export class Instrument {
     if (!this.version) this.newVersion();
     this.adopt(() => {
       this.set('time', this.phrase.bar === 3 ? '3/4' : '4/4');
+      this.set('pickup', this.phrase.pickup);
       this.set('tonic', this.phraseKey.tonic);
       this.set('minor', this.phraseKey.minor);
     });
@@ -855,7 +881,11 @@ export class Instrument {
   tick() {
     const now = this.clock.now();
     const horizon = now + LOOKAHEAD;
-    if (this.mode === 'play') this.tickLoop(horizon);
+    if (this.mode === 'play') {
+      // The knob moved: think again on the very next beat.
+      if (this.stale && this.beatAt(now) >= Math.max(this.origin, this.replanAt)) { this.replan(); this.takeUp(); }
+      this.tickLoop(horizon);
+    }
     else this.tickLive(now);
     this.tickSteps(now, horizon);
   }
@@ -892,8 +922,6 @@ export class Instrument {
     const due = [];
     const inSpan = (b) => b >= from - 1e-9 && b < to - 1e-9;
     if (base >= this.origin) {
-      // The knob moved: plan the rest again, from the next chord on.
-      if (this.stale && this.version.plan.some((s) => inSpan(base + s.beat))) this.replan();
       for (const s of this.version.plan) if (inSpan(base + s.beat)) due.push([base + s.beat, 0, s]);
     }
     for (const n of this.phrase.notes) if (inSpan(base + n.beat)) due.push([base + n.beat, 1, n]);

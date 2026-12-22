@@ -148,11 +148,15 @@ const FITS = 1.9; // a chord offered by hand has to sit at least this well
 // Up to `count` other chords worth hearing, never the one that is sounding.
 export function runnersUp(ctx, current, count = 4) {
   const seen = new Set([current?.symbol]);
+  const roots = new Set([current?.root]);
   const out = [];
-  for (const wide of [false, true]) {
+  // Real alternatives first: a different root each time, then anything else.
+  for (const [wide, same] of [[false, false], [true, false], [true, true]]) {
     for (const o of rank({ ...ctx, wide, used: null })) {
       if (out.length >= count) return out;
       if (o.fit > FITS || seen.has(o.chord.symbol) || o.entry.id === current?.id) continue;
+      if (!same && roots.has(o.chord.root)) continue;
+      roots.add(o.chord.root);
       seen.add(o.chord.symbol);
       out.push(o.chord);
     }
@@ -167,8 +171,11 @@ export function another(ctx, current, tried) {
   const note = (c) => tried.add(c.id).add(c.uid).add(`=${c.symbol}`);
   note(current);
   const ids = new Set([...tried].filter((k) => !/[:=]/.test(k)));
+  // "No" to a chord is mostly "no" to its root, so new dressing on it waits its turn.
   const pick = (opts) => rank({ ...ctx, used: null, ...opts })
-    .find((o) => o.fit <= FITS && o.chord.symbol !== current.symbol && !tried.has(`=${o.chord.symbol}`))?.chord;
+    .filter((o) => o.fit <= FITS && o.chord.symbol !== current.symbol && !tried.has(`=${o.chord.symbol}`))
+    .map((o) => ({ chord: o.chord, cost: o.cost + (o.chord.root === current.root ? 5 : 0) }))
+    .sort((a, b) => a.cost - b.cost)[0]?.chord;
   let next = pick({ banned: ids }) ?? pick({ banned: ids, wide: true })
     ?? pick({ banned: new Set([...tried].filter((k) => k.includes(':'))), wide: true });
   if (!next) {
@@ -277,7 +284,7 @@ function route(phrase, segs, { key, x, seed, history, push }) {
       }
       if (i > goal && !(s.onset && s.beat + s.dur > pickupFrom)) cost += entry.r === goalRoot ? -1 : 2.5; // let the ending ring
       if (i > goal && s.beat + s.dur > pickupFrom && s.onset && entry.to === 0) cost -= 1.3; // lead round again
-      if (i === 0) cost += moveCost(null, entry, x) * (2 - x) + (entry.bass ? 1 : 0);
+      if (i === 0) cost += moveCost(null, entry, x) * (3.4 - 2.6 * x) + (entry.bass ? 1 : 0);
       // Each four-bar line likes to set off from home, less so late at night.
       else if (s.strong && s.beat % (4 * phrase.bar) === 0 && entry.fn === 'T' && !entry.bass) cost -= 0.7 - 0.3 * x;
       // Halfway through a longer tune, breathe on the dominant.

@@ -29,8 +29,14 @@ export function defaultMap() {
 }
 
 export const targetLabel = (t) => (t === 'vibrato' ? 'Vibrato on the tune' : t.startsWith('param:') ? PARAMS[t.slice(6)]?.label : ACTIONS[t]) ?? t;
+const CC_NAMES = {
+  1: 'Mod strip', 64: 'Pedal', 74: 'Knob 1', 71: 'Knob 2', 76: 'Knob 3', 77: 'Knob 4', 93: 'Knob 5', 18: 'Knob 6', 19: 'Knob 7', 16: 'Knob 8',
+  82: 'Fader 1', 83: 'Fader 2', 85: 'Fader 3', 17: 'Fader 4',
+};
 export const controlLabel = (c) => {
   const [kind, a, b] = c.split(':');
+  if (kind === 'cc' && CC_NAMES[a]) return `${CC_NAMES[a]} (CC ${a})`;
+  if (kind === 'note' && +a === PAD_CHANNEL && b >= PAD_BASE && b < PAD_BASE + 16) return `Pad ${b - PAD_BASE + 1}`;
   return kind === 'cc' ? `Control ${a}` : `Pad or key ${b}, channel ${a}`;
 };
 
